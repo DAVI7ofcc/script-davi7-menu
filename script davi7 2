@@ -16,42 +16,15 @@ local VisTab = Window:CreateTab("Visuals (ESP)", 4483345998)
 local TPWalkEnabled, TPWalkSpeed = false, 1
 local SpeedBoostActive = false
 local InfiniteJumpEnabled = false
-local AutoRejoinKick, AutoRejoinMorte = false, false
-local LineEspEnabled = false
-local AntiVoidEnabled = false
-local TargetLockEnabled = false
 
 -- --- ABA PRINCIPAL (MOVIMENTAÇÃO) ---
 local MainTab = Window:CreateTab("Velocidade etc...", 4483362458)
-
-MainTab:CreateSection("Boost de Velocidade")
-
--- Função Speed-Boost (85 Studs)
-MainTab:CreateToggle({
-   Name = "Speed-Boost 100% Anti-ser-espulso (85 metros)",
-   CurrentValue = false,
-   Callback = function(Value)
-      SpeedBoostActive = Value
-      if SpeedBoostActive then
-         spawn(function()
-            while SpeedBoostActive do
-               local char = game.Players.LocalPlayer.Character
-               local hum = char and char:FindFirstChild("Humanoid")
-               if hum and hum.MoveDirection.Magnitude > 0 then
-                  char:TranslateBy(hum.MoveDirection * (85 * 0.012))
-               end
-               task.wait(0.01)
-            end
-         end)
-      end
-   end,
-})
 
 MainTab:CreateSection("Movimentação Manual")
 
 -- Slider de Velocidade para o TPWalk
 MainTab:CreateSlider({
-   Name = "Ajustar TPWalk (1-4)",
+   Name = "Ajustar Ultra velocidade",
    Range = {1, 4},
    Increment = 0.1,
    CurrentValue = 1,
@@ -60,7 +33,7 @@ MainTab:CreateSlider({
 
 -- Botão de Ativar TPWalk
 MainTab:CreateToggle({
-   Name = "Ativar TPWalk Custom",
+   Name = "Ativar Ultra velocidade",
    CurrentValue = false,
    Callback = function(Value)
       TPWalkEnabled = Value
@@ -81,6 +54,32 @@ MainTab:CreateToggle({
 
 
 
+
+-- Função Speed-Boost (85 Studs)
+MainTab:CreateToggle({
+   Name = "Ultra velocidade v2 Anti-ser-espulso (85 metros)",
+   CurrentValue = false,
+   Callback = function(Value)
+      SpeedBoostActive = Value
+      if SpeedBoostActive then
+         spawn(function()
+            while SpeedBoostActive do
+               local char = game.Players.LocalPlayer.Character
+               local hum = char and char:FindFirstChild("Humanoid")
+               if hum and hum.MoveDirection.Magnitude > 0 then
+                  char:TranslateBy(hum.MoveDirection * (85 * 0.012))
+               end
+               task.wait(0.01)
+            end
+         end)
+      end
+   end,
+})
+
+
+
+
+
 --// SERVICES
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -94,7 +93,7 @@ local noclip = false
 local godmode = false
 local walkspeed = 16
 local infiniteJump = false
-local espEnabled = false
+
 
 --// CHARACTER
 local function getChar()
@@ -207,62 +206,6 @@ UIS.JumpRequest:Connect(function()
 end)
 
 -- =======================
--- ESP
--- =======================
-local espObjects = {}
-
-local function createESP(plr)
-    if plr == player then return end
-
-    local function addChar(char)
-        local highlight = Instance.new("Highlight")
-        highlight.FillTransparency = 1
-        highlight.OutlineColor = Color3.fromRGB(255,0,0)
-        highlight.OutlineTransparency = 0
-        highlight.Adornee = char
-        highlight.Parent = char
-
-        local billboard = Instance.new("BillboardGui")
-        billboard.Size = UDim2.new(0,100,0,40)
-        billboard.AlwaysOnTop = true
-        billboard.StudsOffset = Vector3.new(0,3,0)
-
-        local name = Instance.new("TextLabel")
-        name.Size = UDim2.new(1,0,1,0)
-        name.BackgroundTransparency = 1
-        name.TextColor3 = Color3.new(1,1,1)
-        name.TextStrokeTransparency = 0
-        name.Text = plr.Name
-        name.Parent = billboard
-
-        billboard.Parent = char:WaitForChild("Head")
-
-        espObjects[plr] = {highlight, billboard}
-    end
-
-    if plr.Character then
-        addChar(plr.Character)
-    end
-
-    plr.CharacterAdded:Connect(addChar)
-end
-
-local function removeESP()
-    for _,objs in pairs(espObjects) do
-        for _,o in pairs(objs) do
-            if o then o:Destroy() end
-        end
-    end
-    espObjects = {}
-end
-
-Players.PlayerAdded:Connect(function(plr)
-    if espEnabled then
-        createESP(plr)
-    end
-end)
-
--- =======================
 -- UI
 -- =======================
 MainTab:CreateToggle({
@@ -289,21 +232,6 @@ MainTab:CreateToggle({
    Callback = function(v) infiniteJump = v end,
 })
 
-MainTab:CreateToggle({
-   Name = "ESP",
-   CurrentValue = false,
-   Callback = function(v)
-        espEnabled = v
-        if v then
-            for _,plr in pairs(Players:GetPlayers()) do
-                createESP(plr)
-            end
-        else
-            removeESP()
-        end
-   end,
-})
-
 MainTab:CreateSlider({
    Name = "Fly Speed",
    Range = {1, 10},
@@ -326,36 +254,6 @@ Rayfield:Notify({
    Duration = 6,
 })
 
-
--- --- ABA SEGURANÇA ---
-local SafetyTab = Window:CreateTab("Segurança", 4483362458)
-
-local SubirAntiVoidGui = nil
-SafetyTab:CreateToggle({
-   Name = "Anti-Void Manual",
-   CurrentValue = false,
-   Callback = function(Value)
-      AntiVoidEnabled = Value
-      if not Value and SubirAntiVoidGui then SubirAntiVoidGui:Destroy() SubirAntiVoidGui = nil end
-      if Value then
-         spawn(function()
-            while AntiVoidEnabled do
-               local root = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-               if root and root.Position.Y < -60 then
-                  root.Velocity = Vector3.new(0, 0, 0)
-                  if not SubirAntiVoidGui then
-                     local sg = Instance.new("ScreenGui", game.CoreGui); local btn = Instance.new("TextButton", sg); SubirAntiVoidGui = sg
-                     btn.Size = UDim2.new(0, 150, 0, 60); btn.Position = UDim2.new(0.5, -75, 0.7, 0); btn.BackgroundColor3 = Color3.fromRGB(0, 200, 100); btn.Text = "SAIR DO VOID"; btn.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
-                     btn.MouseButton1Down:Connect(function() _G.VoidHold = true while _G.VoidHold and root and AntiVoidEnabled do root.Velocity = Vector3.new(0, 0, 0); root.CFrame = root.CFrame + Vector3.new(0, 3.5, 0); task.wait(0.02) end end)
-                     btn.MouseButton1Up:Connect(function() _G.VoidHold = false end)
-                  end
-               end
-               task.wait(0.1)
-            end
-         end)
-      end
-   end,
-})
 
 -- --- VARIABLEN & DATEN ---
 local Players = game:GetService("Players")
@@ -400,7 +298,7 @@ WarningText.Size = 30
 WarningText.Outline = true
 WarningText.Font = 2
 WarningText.Color = Color3.new(1, 0, 0)
-WarningText.Text = "⚠️ ENEMY BEHIND YOU ⚠️"
+WarningText.Text = "⚠️ ATRAS DE TU ⚠️"
 
 
 -- --- AIMBOT SEKTION ---
@@ -638,11 +536,10 @@ local function CreateStatusLabel(text, yPos)
 end
 
 local AimbotText  = CreateStatusLabel("[M2] Aimbot: ", 28)
-local ESPText     = CreateStatusLabel("ESP: ", 52)
-local GodText     = CreateStatusLabel("Godmode: ", 76)
-local NoclipText  = CreateStatusLabel("Noclip: ", 100)
-local InfJumpText = CreateStatusLabel("Inf Jump: ", 124)
-local FlyText     = CreateStatusLabel("Fly: ", 148)
+local GodText     = CreateStatusLabel("Godmode: ", 52)
+local NoclipText  = CreateStatusLabel("Noclip: ", 76)
+local InfJumpText = CreateStatusLabel("Inf Jump: ", 100)
+local FlyText     = CreateStatusLabel("Fly: ", 124)
 
 local aimbotHolding = false
 
@@ -672,11 +569,6 @@ task.spawn(function()
         AimbotText.Text = aimbotHolding and "[M2] Aimbot: " or "[M2] Aimbot: "
         AimbotText.TextColor3 = aimbotHolding and Color3.fromRGB(50, 220, 50) or Color3.fromRGB(200, 50, 50)
 
-        -- 2. ESP (Detecta ESP, Boxes, Tracer ou BackWarning)
-        local isESPActive = (st.ESPEnabled == true) or (st.ESPBoxes == true) or (st.ESPTracer == true) or (st.BackWarning == true)
-        ESPText.Text = isESPActive and "ESP: " or "ESP: "
-        ESPText.TextColor3 = isESPActive and Color3.fromRGB(50, 220, 50) or Color3.fromRGB(200, 50, 50)
-
         -- 3. Godmode
         local isGod = (st.Godmode == true) or (getgenv().godmode == true) or (godmode == true)
         GodText.Text = isGod and "Godmode: " or "Godmode: "
@@ -697,4 +589,499 @@ task.spawn(function()
         FlyText.Text = isFly and "Fly: " or "Fly: "
         FlyText.TextColor3 = isFly and Color3.fromRGB(50, 220, 50) or Color3.fromRGB(200, 50, 50)
     end
+end)
+
+
+local SettingsTab = Window:CreateTab("Personalizar", 4483362458)
+
+SettingsTab:CreateSection("Temas")
+
+SettingsTab:CreateButton({
+    Name = "Tema Padrão",
+    Callback = function()
+        Window.ModifyTheme("Default")
+    end
+})
+
+SettingsTab:CreateButton({
+    Name = "Tema Roxo",
+    Callback = function()
+        Window.ModifyTheme("Amethyst")
+    end
+})
+
+SettingsTab:CreateButton({
+    Name = "Tema Azul",
+    Callback = function()
+        Window.ModifyTheme("Ocean")
+    end
+})
+
+SettingsTab:CreateButton({
+    Name = "Tema Verde",
+    Callback = function()
+        Window.ModifyTheme("Green")
+    end
+})
+ 
+-- =====================================
+-- DAVI7 INTERNAL | CONTROLE DE PARTÍCULAS
+-- =====================================
+
+local ParticlesEnabled = false
+local ParticleGui = nil
+
+SettingsTab:CreateToggle({
+    Name = "🌠 Partículas no menu",
+    CurrentValue = false,
+    Callback = function(Value)
+        ParticlesEnabled = Value
+
+        if ParticleGui then
+            ParticleGui:Destroy()
+            ParticleGui = nil
+        end
+
+        if not Value then
+            return
+        end
+
+        ParticleGui = Instance.new("ScreenGui")
+        ParticleGui.Name = "DAVI7Particles"
+        ParticleGui.ResetOnSpawn = false
+        ParticleGui.IgnoreGuiInset = true
+        ParticleGui.DisplayOrder = 1
+        ParticleGui.Parent = game:GetService("CoreGui")
+
+        for i = 1, 35 do
+            local Particle = Instance.new("TextLabel")
+            Particle.BackgroundTransparency = 1
+            Particle.Text = "✦"
+            Particle.TextColor3 = Color3.fromRGB(150, 100, 255)
+            Particle.TextTransparency = 0.2
+            Particle.TextSize = math.random(10, 18)
+            Particle.Size = UDim2.fromOffset(20, 20)
+            Particle.Position = UDim2.fromScale(math.random(), math.random())
+            Particle.Parent = ParticleGui
+
+            task.spawn(function()
+                while ParticlesEnabled and Particle.Parent do
+                    Particle:TweenPosition(
+                        UDim2.fromScale(math.random(), math.random()),
+                        Enum.EasingDirection.InOut,
+                        Enum.EasingStyle.Sine,
+                        math.random(3, 7),
+                        true
+                    )
+                    task.wait(math.random(3, 7))
+                end
+            end)
+        end
+    end
+})
+
+-- ==========================================
+-- DAVI7 INTERNAL | SKELETON ESP
+-- Cole abaixo do Visual Color
+-- ==========================================
+
+local SkeletonPlayers = {}
+local SkeletonEnabled = false
+local SkeletonColor = Color3.fromRGB(255, 255, 255)
+local SkeletonThickness = 2.5
+
+local SkeletonLocalPlayer = Players.LocalPlayer
+local SkeletonCamera = workspace.CurrentCamera
+
+local SkeletonConnections = {
+    {"UpperTorso", "LowerTorso"},
+    {"UpperTorso", "LeftUpperArm"},
+    {"LeftUpperArm", "LeftLowerArm"},
+    {"LeftLowerArm", "LeftHand"},
+    {"UpperTorso", "RightUpperArm"},
+    {"RightUpperArm", "RightLowerArm"},
+    {"RightLowerArm", "RightHand"},
+    {"LowerTorso", "LeftUpperLeg"},
+    {"LeftUpperLeg", "LeftLowerLeg"},
+    {"LeftLowerLeg", "LeftFoot"},
+    {"LowerTorso", "RightUpperLeg"},
+    {"RightUpperLeg", "RightLowerLeg"},
+    {"RightLowerLeg", "RightFoot"}
+}
+
+local function RemoveSkeleton(plr)
+    local data = SkeletonPlayers[plr]
+    if not data then return end
+
+    for _, line in ipairs(data) do
+        pcall(function()
+            line:Remove()
+        end)
+    end
+
+    SkeletonPlayers[plr] = nil
+end
+
+local function CreateSkeleton(plr)
+    if plr == SkeletonLocalPlayer then return end
+
+    RemoveSkeleton(plr)
+
+    local character = plr.Character
+    if not character then return end
+
+    local lines = {}
+
+    for _, connection in ipairs(SkeletonConnections) do
+        local part1 = character:FindFirstChild(connection[1])
+        local part2 = character:FindFirstChild(connection[2])
+
+        -- Compatibilidade com personagens R6
+        if not part1 or not part2 then
+            if connection[1] == "UpperTorso" then
+                part1 = character:FindFirstChild("Torso")
+            end
+
+            if connection[2] == "LeftUpperArm" then
+                part2 = character:FindFirstChild("Left Arm")
+            elseif connection[2] == "RightUpperArm" then
+                part2 = character:FindFirstChild("Right Arm")
+            elseif connection[2] == "LeftUpperLeg" then
+                part2 = character:FindFirstChild("Left Leg")
+            elseif connection[2] == "RightUpperLeg" then
+                part2 = character:FindFirstChild("Right Leg")
+            end
+        end
+
+        if part1 and part2 then
+            local line = Drawing.new("Line")
+            line.Color = SkeletonColor
+            line.Thickness = SkeletonThickness
+            line.Transparency = 1
+            line.Visible = false
+
+            table.insert(lines, {
+                Drawing = line,
+                Part1 = part1,
+                Part2 = part2
+            })
+        end
+    end
+
+    SkeletonPlayers[plr] = lines
+end
+
+local function ClearSkeletons()
+    for plr in pairs(SkeletonPlayers) do
+        RemoveSkeleton(plr)
+    end
+end
+
+VisTab:CreateSection("Skeleton ESP")
+
+VisTab:CreateToggle({
+    Name = "Skeleton ESP",
+    CurrentValue = false,
+    Callback = function(value)
+        SkeletonEnabled = value
+
+        if value then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= SkeletonLocalPlayer then
+                    CreateSkeleton(plr)
+                end
+            end
+        else
+            ClearSkeletons()
+        end
+    end
+})
+
+VisTab:CreateColorPicker({
+    Name = "Skeleton Color",
+    Color = SkeletonColor,
+    Callback = function(value)
+        SkeletonColor = value
+
+        for _, lines in pairs(SkeletonPlayers) do
+            for _, data in ipairs(lines) do
+                data.Drawing.Color = value
+            end
+        end
+    end
+})
+
+VisTab:CreateSlider({
+    Name = "Skeleton Thickness",
+    Range = {1, 5},
+    Increment = 0.5,
+    CurrentValue = 2.5,
+    Callback = function(value)
+        SkeletonThickness = value
+
+        for _, lines in pairs(SkeletonPlayers) do
+            for _, data in ipairs(lines) do
+                data.Drawing.Thickness = value
+            end
+        end
+    end
+})
+
+Players.PlayerAdded:Connect(function(plr)
+    plr.CharacterAdded:Connect(function()
+        task.wait(1)
+
+        if SkeletonEnabled then
+            CreateSkeleton(plr)
+        end
+    end)
+end)
+
+Players.PlayerRemoving:Connect(RemoveSkeleton)
+
+for _, plr in ipairs(Players:GetPlayers()) do
+    if plr ~= SkeletonLocalPlayer then
+        plr.CharacterAdded:Connect(function()
+            task.wait(1)
+
+            if SkeletonEnabled then
+                CreateSkeleton(plr)
+            end
+        end)
+    end
+end
+
+RunService.RenderStepped:Connect(function()
+    if not SkeletonEnabled then return end
+
+    for plr, lines in pairs(SkeletonPlayers) do
+        for _, data in ipairs(lines) do
+            local p1 = data.Part1
+            local p2 = data.Part2
+            local line = data.Drawing
+
+            if p1 and p2 and p1.Parent and p2.Parent then
+                local pos1, on1 = SkeletonCamera:WorldToViewportPoint(p1.Position)
+                local pos2, on2 = SkeletonCamera:WorldToViewportPoint(p2.Position)
+
+                if on1 and on2 and pos1.Z > 0 and pos2.Z > 0 then
+                    line.From = Vector2.new(pos1.X, pos1.Y)
+                    line.To = Vector2.new(pos2.X, pos2.Y)
+                    line.Visible = true
+                else
+                    line.Visible = false
+                end
+            else
+                line.Visible = false
+            end
+        end
+    end
+end)
+  
+
+
+-- ==========================================
+-- DAVI7 INTERNAL | PLAYER NAMES + NEARBY LIST
+-- ==========================================
+
+local NearbyEnabled = false
+local PlayerNamesEnabled = false
+local NearbyRange = 1000
+
+local NearbyGui = Instance.new("ScreenGui")
+NearbyGui.Name = "DAVI7_NearbyPlayers"
+NearbyGui.ResetOnSpawn = false
+NearbyGui.Parent = game:GetService("CoreGui")
+
+local NearbyFrame = Instance.new("Frame")
+NearbyFrame.Size = UDim2.new(0, 220, 0, 260)
+NearbyFrame.Position = UDim2.new(0, 20, 0.55, 0)
+NearbyFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+NearbyFrame.BorderSizePixel = 0
+NearbyFrame.Visible = false
+NearbyFrame.Parent = NearbyGui
+
+Instance.new("UICorner", NearbyFrame).CornerRadius = UDim.new(0, 8)
+
+local NearbyTitle = Instance.new("TextLabel")
+NearbyTitle.Size = UDim2.new(1, 0, 0, 35)
+NearbyTitle.BackgroundTransparency = 1
+NearbyTitle.Text = "PLAYERS PRÓXIMOS"
+NearbyTitle.TextColor3 = Color3.new(1, 1, 1)
+NearbyTitle.Font = Enum.Font.GothamBold
+NearbyTitle.TextSize = 14
+NearbyTitle.Parent = NearbyFrame
+
+local NearbyList = Instance.new("ScrollingFrame")
+NearbyList.Position = UDim2.new(0, 5, 0, 40)
+NearbyList.Size = UDim2.new(1, -10, 1, -45)
+NearbyList.BackgroundTransparency = 1
+NearbyList.BorderSizePixel = 0
+NearbyList.ScrollBarThickness = 3
+NearbyList.CanvasSize = UDim2.new(0, 0, 0, 0)
+NearbyList.Parent = NearbyFrame
+
+local NearbyLayout = Instance.new("UIListLayout")
+NearbyLayout.Padding = UDim.new(0, 5)
+NearbyLayout.Parent = NearbyList
+
+-- NOMES ACIMA DOS JOGADORES
+local NameObjects = {}
+
+local function RemovePlayerName(plr)
+    if NameObjects[plr] then
+        NameObjects[plr]:Destroy()
+        NameObjects[plr] = nil
+    end
+end
+
+local function CreatePlayerName(plr)
+    if plr == player then return end
+
+    RemovePlayerName(plr)
+
+    local character = plr.Character
+    local head = character and character:FindFirstChild("Head")
+    if not head then return end
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "DAVI7_PlayerName"
+    billboard.Adornee = head
+    billboard.Size = UDim2.new(0, 180, 0, 30)
+    billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+    billboard.AlwaysOnTop = true
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = plr.Name
+    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextStrokeTransparency = 0
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 14
+    label.Parent = billboard
+
+    billboard.Parent = NearbyGui
+    NameObjects[plr] = billboard
+end
+
+-- OPÇÕES RAYFIELD
+VisTab:CreateSection("Player Names")
+
+VisTab:CreateToggle({
+    Name = "Mostrar nome dos jogadores",
+    CurrentValue = false,
+    Callback = function(value)
+        PlayerNamesEnabled = value
+
+        if value then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= player then
+                    CreatePlayerName(plr)
+                end
+            end
+        else
+            for plr in pairs(NameObjects) do
+                RemovePlayerName(plr)
+            end
+        end
+    end
+})
+
+VisTab:CreateSection("Nearby Players")
+
+VisTab:CreateToggle({
+    Name = "Mostrar lista de jogadores próximos",
+    CurrentValue = false,
+    Callback = function(value)
+        NearbyEnabled = value
+        NearbyFrame.Visible = value
+    end
+})
+
+VisTab:CreateSlider({
+    Name = "Distância máxima",
+    Range = {100, 2000},
+    Increment = 100,
+    CurrentValue = 1000,
+    Callback = function(value)
+        NearbyRange = value
+    end
+})
+
+-- ATUALIZAÇÃO DA LISTA
+task.spawn(function()
+    while task.wait(0.5) do
+        for _, item in ipairs(NearbyList:GetChildren()) do
+            if item:IsA("TextLabel") then
+                item:Destroy()
+            end
+        end
+
+        local myChar = player.Character
+        local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+
+        local nearby = {}
+
+        if myRoot then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= player then
+                    local char = plr.Character
+                    local root = char and char:FindFirstChild("HumanoidRootPart")
+                    local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+                    if root and hum and hum.Health > 0 then
+                        local distance = (root.Position - myRoot.Position).Magnitude
+
+                        if distance <= NearbyRange then
+                            table.insert(nearby, {
+                                Name = plr.Name,
+                                Distance = distance
+                            })
+                        end
+                    end
+                end
+            end
+        end
+
+        table.sort(nearby, function(a, b)
+            return a.Distance < b.Distance
+        end)
+
+        for _, data in ipairs(nearby) do
+            local label = Instance.new("TextLabel")
+            label.Size = UDim2.new(1, -5, 0, 25)
+            label.BackgroundTransparency = 1
+            label.Text = data.Name .. "  |  " ..
+                math.floor(data.Distance) .. " studs"
+            label.TextColor3 = Color3.fromRGB(255, 255, 255)
+            label.Font = Enum.Font.Gotham
+            label.TextSize = 12
+            label.TextXAlignment = Enum.TextXAlignment.Left
+            label.Parent = NearbyList
+        end
+
+        NearbyList.CanvasSize = UDim2.new(
+            0, 0, 0, #nearby * 30
+        )
+
+        -- Atualiza os nomes se o personagem renascer
+        if PlayerNamesEnabled then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= player then
+                    local head = plr.Character and
+                        plr.Character:FindFirstChild("Head")
+
+                    if head and (not NameObjects[plr] or
+                        NameObjects[plr].Adornee ~= head) then
+                        CreatePlayerName(plr)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(plr)
+    RemovePlayerName(plr)
 end)
