@@ -18,9 +18,9 @@ local SpeedBoostActive = false
 local InfiniteJumpEnabled = false
 
 -- --- ABA PRINCIPAL (MOVIMENTAÇÃO) ---
-local MainTab = Window:CreateTab("Velocidade etc...", 4483362458)
+local MainTab = Window:CreateTab("Exploits", 4483362458)
 
-MainTab:CreateSection("Movimentação Manual")
+MainTab:CreateSection("Exploits")
 
 -- Slider de Velocidade para o TPWalk
 MainTab:CreateSlider({
@@ -1085,3 +1085,308 @@ end)
 Players.PlayerRemoving:Connect(function(plr)
     RemovePlayerName(plr)
 end)
+
+
+-- =====================================
+-- DAVI7 INTERNAL | SPECTATE
+-- =====================================
+
+local Camera = workspace.CurrentCamera
+local SelectedSpectate = nil
+local Spectating = false
+
+local function GetPlayersList()
+    local List = {}
+
+    for _, Plr in ipairs(Players:GetPlayers()) do
+        if Plr ~= player then
+            table.insert(List, Plr.Name)
+        end
+    end
+
+    table.sort(List)
+    return List
+end
+
+MainTab:CreateSection("👁️ Spectate")
+
+MainTab:CreateDropdown({
+    Name = "Selecionar jogador",
+    Options = GetPlayersList(),
+    CurrentOption = {},
+    MultipleOptions = false,
+    Callback = function(Value)
+        SelectedSpectate = typeof(Value) == "table" and Value[1] or Value
+    end
+})
+
+MainTab:CreateButton({
+    Name = "👁️ Spectar jogador",
+    Callback = function()
+        if not SelectedSpectate then
+            Rayfield:Notify({
+                Title = "Spectate",
+                Content = "Selecione um jogador primeiro!",
+                Duration = 3
+            })
+            return
+        end
+
+        local Target = Players:FindFirstChild(SelectedSpectate)
+
+        if not Target or not Target.Character then
+            Rayfield:Notify({
+                Title = "Spectate",
+                Content = "Jogador não encontrado ou sem personagem.",
+                Duration = 3
+            })
+            return
+        end
+
+        local Humanoid = Target.Character:FindFirstChildOfClass("Humanoid")
+
+        if not Humanoid then
+            return
+        end
+
+        Camera.CameraSubject = Humanoid
+        Spectating = true
+
+        Rayfield:Notify({
+            Title = "DAVI7 Spectate",
+            Content = "Observando " .. Target.Name,
+            Duration = 3
+        })
+    end
+})
+
+MainTab:CreateButton({
+    Name = "↩️ Parar Spectate",
+    Callback = function()
+        local Character = player.Character
+        local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+
+        if Humanoid then
+            Camera.CameraSubject = Humanoid
+            Spectating = false
+        end
+    end
+})
+
+-- =====================================
+-- DAVI7 INTERNAL | TELEPORT TO PLAYER
+-- =====================================
+
+local SelectedPlayer = nil
+
+local function GetPlayerList()
+    local names = {}
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player then
+            table.insert(names, plr.Name)
+        end
+    end
+
+    table.sort(names)
+    return names
+end
+
+MainTab:CreateSection("Teleport Player")
+
+MainTab:CreateDropdown({
+    Name = "Selecionar jogador",
+    Options = GetPlayerList(),
+    CurrentOption = {},
+    MultipleOptions = false,
+
+    Callback = function(value)
+        if typeof(value) == "table" then
+            SelectedPlayer = value[1]
+        else
+            SelectedPlayer = value
+        end
+    end
+})
+
+MainTab:CreateButton({
+    Name = "Atualizar lista",
+    Callback = function()
+        Rayfield:Notify({
+            Title = "Teleport",
+            Content = "Reexecute o script para atualizar a lista.",
+            Duration = 3
+        })
+    end
+})
+
+MainTab:CreateButton({
+    Name = "🌠 Teleportar até jogador",
+    Callback = function()
+        if not SelectedPlayer then
+            Rayfield:Notify({
+                Title = "Teleport",
+                Content = "Selecione um jogador primeiro!",
+                Duration = 3
+            })
+            return
+        end
+
+        local target = Players:FindFirstChild(SelectedPlayer)
+        local myChar = player.Character
+        local targetChar = target and target.Character
+
+        local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+        local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+
+        if myRoot and targetRoot then
+            myRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 3)
+
+            Rayfield:Notify({
+                Title = "Teleport",
+                Content = "Teleport realizado!",
+                Duration = 3
+            })
+        else
+            Rayfield:Notify({
+                Title = "Teleport",
+                Content = "Personagem não encontrado.",
+                Duration = 3
+            })
+        end
+    end
+})
+
+local VidaEscolhida = 100
+
+MainTab:CreateSection("❤️ Controle de Vida")
+
+MainTab:CreateSlider({
+    Name = "Quantidade de vida",
+    Range = {0, 1000},
+    Increment = 10,
+    Suffix = " HP",
+    CurrentValue = 100,
+    Callback = function(Value)
+        VidaEscolhida = Value
+    end
+})
+
+MainTab:CreateButton({
+    Name = "❤️ Aplicar Vida",
+    Callback = function()
+        local Character = player.Character
+        local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+
+        if Humanoid then
+            Humanoid.MaxHealth = VidaEscolhida
+            Humanoid.Health = VidaEscolhida
+        end
+    end
+})
+
+
+local UIS = game:GetService("UserInputService")
+local Remote = game:GetService("ReplicatedStorage"):WaitForChild("DAVI7CarEvent")
+
+local CarEnabled = false
+local CarForce = 300
+local HoldingCar = false
+local SelectedCar = nil
+
+local function FindNearestCar()
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    local nearest = nil
+    local shortest = 35
+
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model")
+        and obj.PrimaryPart
+        and obj:FindFirstChildWhichIsA("VehicleSeat", true) then
+
+            local distance =
+                (root.Position - obj.PrimaryPart.Position).Magnitude
+
+            if distance < shortest then
+                shortest = distance
+                nearest = obj
+            end
+        end
+    end
+
+    return nearest
+end
+
+MainTab:CreateSection("🌠 Jogar carro longe (Beta)")
+
+MainTab:CreateToggle({
+    Name = "Pegar carro (Brookhaven)",
+    CurrentValue = false,
+    Callback = function(value)
+        CarEnabled = value
+
+        if not value then
+            Remote:FireServer("Release")
+            HoldingCar = false
+            SelectedCar = nil
+        end
+    end
+})
+
+MainTab:CreateSlider({
+    Name = "Força do arremesso",
+    Range = {10, 1000},
+    Increment = 10,
+    Suffix = " Power",
+    CurrentValue = 300,
+    Callback = function(value)
+        CarForce = value
+    end
+})
+
+local function GrabCar()
+    if not CarEnabled then return end
+
+    if HoldingCar then
+        Remote:FireServer("Release")
+        HoldingCar = false
+        SelectedCar = nil
+        return
+    end
+
+    SelectedCar = FindNearestCar()
+
+    if SelectedCar then
+        Remote:FireServer("Grab", SelectedCar)
+        HoldingCar = true
+    else
+        Rayfield:Notify({
+            Title = "DAVI7",
+            Content = "Nenhum carro próximo encontrado!",
+            Duration = 3
+        })
+    end
+end
+
+local function ThrowCar()
+    if not CarEnabled or not HoldingCar or not SelectedCar then return end
+
+    Remote:FireServer("Throw", SelectedCar, CarForce)
+    HoldingCar = false
+    SelectedCar = nil
+end
+
+MainTab:CreateKeybind({
+    Name = "Pegar / Soltar carro",
+    CurrentKeybind = "Y",
+    HoldToInteract = false,
+    Callback = GrabCar
+})
+
+MainTab:CreateButton({
+    Name = "🚀 Arremessar carro",
+    Callback = ThrowCar
+})
