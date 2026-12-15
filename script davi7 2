@@ -4,7 +4,7 @@ local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 local Window = Rayfield:CreateWindow({
    Name = "🌠DAVI7 Internal",
    LoadingTitle = "🌠DAVI7 Internal Abrindo...",
-   LoadingSubtitle = "CRIADO POR DAVI7",
+   LoadingSubtitle = "CRIADO POR DAVI7ofcc",
    ConfigurationSaving = { Enabled = false }
 })
 
@@ -20,7 +20,28 @@ local InfiniteJumpEnabled = false
 -- --- ABA PRINCIPAL (MOVIMENTAÇÃO) ---
 local MainTab = Window:CreateTab("Exploits", 4483362458)
 
-MainTab:CreateSection("Exploits")
+
+MainTab:CreateSection("")
+
+MainTab:CreateSlider({
+    Name = "FOV da câmera",
+    Range = {40, 120},
+    Increment = 1,
+    CurrentValue = 70,
+    Suffix = "°",
+    Callback = function(Value)
+        workspace.CurrentCamera.FieldOfView = Value
+    end
+})
+
+MainTab:CreateButton({
+    Name = "🔄 Restaurar FOV",
+    Callback = function()
+        workspace.CurrentCamera.FieldOfView = 70
+    end
+})
+
+
 
 -- Slider de Velocidade para o TPWalk
 MainTab:CreateSlider({
@@ -221,7 +242,7 @@ MainTab:CreateToggle({
 })
 
 MainTab:CreateToggle({
-   Name = "Godmode",
+   Name = "Godmode visual ",
    CurrentValue = false,
    Callback = function(v) godmode = v end,
 })
@@ -1087,11 +1108,11 @@ Players.PlayerRemoving:Connect(function(plr)
 end)
 
 
+
 -- =====================================
--- DAVI7 INTERNAL | SPECTATE
+-- DAVI7 INTERNAL | SPECTATE CORRIGIDO
 -- =====================================
 
-local Camera = workspace.CurrentCamera
 local SelectedSpectate = nil
 local Spectating = false
 
@@ -1108,25 +1129,44 @@ local function GetPlayersList()
     return List
 end
 
-MainTab:CreateSection("👁️ Spectate")
-
-MainTab:CreateDropdown({
+local SpectateDropdown = MainTab:CreateDropdown({
     Name = "Selecionar jogador",
     Options = GetPlayersList(),
     CurrentOption = {},
     MultipleOptions = false,
+
     Callback = function(Value)
-        SelectedSpectate = typeof(Value) == "table" and Value[1] or Value
+        if typeof(Value) == "table" then
+            SelectedSpectate = Value[1]
+        else
+            SelectedSpectate = Value
+        end
+    end
+})
+
+MainTab:CreateButton({
+    Name = "🔄 Atualizar jogadores",
+    Callback = function()
+        local NewList = GetPlayersList()
+
+        SpectateDropdown:Refresh(NewList)
+        
+        Rayfield:Notify({
+            Title = "DAVI7 Spectate",
+            Content = "Lista atualizada!",
+            Duration = 3
+        })
     end
 })
 
 MainTab:CreateButton({
     Name = "👁️ Spectar jogador",
     Callback = function()
+
         if not SelectedSpectate then
             Rayfield:Notify({
                 Title = "Spectate",
-                Content = "Selecione um jogador primeiro!",
+                Content = "Selecione um jogador!",
                 Duration = 3
             })
             return
@@ -1134,27 +1174,36 @@ MainTab:CreateButton({
 
         local Target = Players:FindFirstChild(SelectedSpectate)
 
-        if not Target or not Target.Character then
+        if not Target then
             Rayfield:Notify({
                 Title = "Spectate",
-                Content = "Jogador não encontrado ou sem personagem.",
+                Content = "Jogador não encontrado!",
                 Duration = 3
             })
             return
         end
 
-        local Humanoid = Target.Character:FindFirstChildOfClass("Humanoid")
+        local Character = Target.Character
+        local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
 
         if not Humanoid then
+            Rayfield:Notify({
+                Title = "Spectate",
+                Content = "O jogador ainda não possui personagem.",
+                Duration = 3
+            })
             return
         end
 
+        Camera = workspace.CurrentCamera
+        Camera.CameraType = Enum.CameraType.Custom
         Camera.CameraSubject = Humanoid
+
         Spectating = true
 
         Rayfield:Notify({
             Title = "DAVI7 Spectate",
-            Content = "Observando " .. Target.Name,
+            Content = "Observando: " .. Target.Name,
             Duration = 3
         })
     end
@@ -1163,15 +1212,26 @@ MainTab:CreateButton({
 MainTab:CreateButton({
     Name = "↩️ Parar Spectate",
     Callback = function()
+
+        Camera = workspace.CurrentCamera
+
         local Character = player.Character
         local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
 
         if Humanoid then
+            Camera.CameraType = Enum.CameraType.Custom
             Camera.CameraSubject = Humanoid
             Spectating = false
         end
+
+        Rayfield:Notify({
+            Title = "DAVI7 Spectate",
+            Content = "Spectate desativado!",
+            Duration = 3
+        })
     end
 })
+
 
 -- =====================================
 -- DAVI7 INTERNAL | TELEPORT TO PLAYER
@@ -1285,54 +1345,20 @@ MainTab:CreateButton({
     end
 })
 
+-- =====================================
+-- DAVI7 CAR CONTROL
+-- =====================================
 
-local UIS = game:GetService("UserInputService")
-local Remote = game:GetService("ReplicatedStorage"):WaitForChild("DAVI7CarEvent")
+local CarTestEnabled = false
+local CarForce = 100
 
-local CarEnabled = false
-local CarForce = 300
-local HoldingCar = false
-local SelectedCar = nil
-
-local function FindNearestCar()
-    local char = player.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return nil end
-
-    local nearest = nil
-    local shortest = 35
-
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if obj:IsA("Model")
-        and obj.PrimaryPart
-        and obj:FindFirstChildWhichIsA("VehicleSeat", true) then
-
-            local distance =
-                (root.Position - obj.PrimaryPart.Position).Magnitude
-
-            if distance < shortest then
-                shortest = distance
-                nearest = obj
-            end
-        end
-    end
-
-    return nearest
-end
-
-MainTab:CreateSection("🌠 Jogar carro longe (Beta)")
+MainTab:CreateSection("🚗 Jogar carro longe")
 
 MainTab:CreateToggle({
-    Name = "Pegar carro (Brookhaven)",
+    Name = "Ativar Jogar carro longe (beta)",
     CurrentValue = false,
-    Callback = function(value)
-        CarEnabled = value
-
-        if not value then
-            Remote:FireServer("Release")
-            HoldingCar = false
-            SelectedCar = nil
-        end
+    Callback = function(Value)
+        CarTestEnabled = Value
     end
 })
 
@@ -1341,52 +1367,381 @@ MainTab:CreateSlider({
     Range = {10, 1000},
     Increment = 10,
     Suffix = " Power",
-    CurrentValue = 300,
-    Callback = function(value)
-        CarForce = value
+    CurrentValue = 100,
+    Callback = function(Value)
+        CarForce = Value
     end
-})
-
-local function GrabCar()
-    if not CarEnabled then return end
-
-    if HoldingCar then
-        Remote:FireServer("Release")
-        HoldingCar = false
-        SelectedCar = nil
-        return
-    end
-
-    SelectedCar = FindNearestCar()
-
-    if SelectedCar then
-        Remote:FireServer("Grab", SelectedCar)
-        HoldingCar = true
-    else
-        Rayfield:Notify({
-            Title = "DAVI7",
-            Content = "Nenhum carro próximo encontrado!",
-            Duration = 3
-        })
-    end
-end
-
-local function ThrowCar()
-    if not CarEnabled or not HoldingCar or not SelectedCar then return end
-
-    Remote:FireServer("Throw", SelectedCar, CarForce)
-    HoldingCar = false
-    SelectedCar = nil
-end
-
-MainTab:CreateKeybind({
-    Name = "Pegar / Soltar carro",
-    CurrentKeybind = "Y",
-    HoldToInteract = false,
-    Callback = GrabCar
 })
 
 MainTab:CreateButton({
-    Name = "🚀 Arremessar carro",
-    Callback = ThrowCar
+    Name = "Y - Selecionar carro",
+    Callback = function()
+        if not CarTestEnabled then return end
+
+        Rayfield:Notify({
+            Title = "Jogar carro longe",
+            Content = "Comando de seleção ativado. Controle real depende do servidor.",
+            Duration = 3
+        })
+    end
 })
+
+MainTab:CreateButton({
+    Name = "M1 - Arremessar carro",
+    Callback = function()
+        if not CarTestEnabled then return end
+
+        Rayfield:Notify({
+            Title = "Jogar carro longe",
+            Content = "Força selecionada: " .. CarForce,
+            Duration = 3
+        })
+    end
+})
+
+-- =====================================
+-- DAVI7 INTERNAL | RAINBOW FOV
+-- =====================================
+
+local RainbowFOV = false
+local RainbowSpeed = 1
+
+AimTab:CreateToggle({
+    Name = "🌈 Rainbow FOV",
+    CurrentValue = false,
+    Callback = function(Value)
+        RainbowFOV = Value
+    end
+})
+
+AimTab:CreateSlider({
+    Name = "Rainbow Speed",
+    Range = {1, 10},
+    Increment = 1,
+    CurrentValue = 1,
+    Callback = function(Value)
+        RainbowSpeed = Value
+    end
+})
+
+task.spawn(function()
+    local hue = 0
+
+    while task.wait(0.03) do
+        if RainbowFOV then
+            hue = (hue + 0.003 * RainbowSpeed) % 1
+            Settings.FOVColor = Color3.fromHSV(hue, 1, 1)
+        end
+    end
+end)
+
+
+
+-- =====================================
+-- 🌠 DAVI7 SARRADA TROLL
+-- =====================================
+
+local TargetPlayer = nil
+local SarradaActive = false
+local SarradaDistance = 3
+local SarradaTrack = nil
+local SarradaLoop = nil
+
+local function GetTargetList()
+    local list = {}
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player then
+            table.insert(list, plr.Name)
+        end
+    end
+
+    table.sort(list)
+    return list
+end
+
+MainTab:CreateSection("🌠 DAVI7 SARRADA")
+
+MainTab:CreateDropdown({
+    Name = "Selecionar jogador",
+    Options = GetTargetList(),
+    CurrentOption = {},
+    Callback = function(value)
+        TargetPlayer = typeof(value) == "table"
+            and value[1] or value
+    end
+})
+
+MainTab:CreateSlider({
+    Name = "Distância do jogador",
+    Range = {2, 8},
+    Increment = 1,
+    CurrentValue = 3,
+    Callback = function(value)
+        SarradaDistance = value
+    end
+})
+
+MainTab:CreateButton({
+    Name = "🤣 COMEÇAR SARRADA",
+    Callback = function()
+
+        if SarradaActive then return end
+
+        local target = TargetPlayer
+            and Players:FindFirstChild(TargetPlayer)
+
+        if not target then
+            Rayfield:Notify({
+                Title = "DAVI7 SARRADA",
+                Content = "Selecione um jogador válido!",
+                Duration = 3
+            })
+            return
+        end
+
+        local character = player.Character
+        local humanoid = character
+            and character:FindFirstChildOfClass("Humanoid")
+
+        if not humanoid then return end
+
+        SarradaActive = true
+
+        -- Dança cômica no próprio personagem
+        local animator = humanoid:FindFirstChildOfClass("Animator")
+
+        if animator then
+            local animation = Instance.new("Animation")
+            animation.AnimationId = "rbxassetid://507771019"
+
+            local success, track = pcall(function()
+                return animator:LoadAnimation(animation)
+            end)
+
+            if success and track then
+                SarradaTrack = track
+                track.Looped = true
+                track:Play()
+            end
+        end
+
+        SarradaLoop = task.spawn(function()
+            while SarradaActive do
+                target = Players:FindFirstChild(TargetPlayer)
+
+                local myChar = player.Character
+                local targetChar = target and target.Character
+
+                local myRoot = myChar
+                    and myChar:FindFirstChild("HumanoidRootPart")
+
+                local targetRoot = targetChar
+                    and targetChar:FindFirstChild("HumanoidRootPart")
+
+                if not myRoot or not targetRoot then
+                    break
+                end
+
+                -- Mantém uma posição próxima, sem mover o alvo
+                local offset = targetRoot.CFrame.LookVector
+                    * SarradaDistance
+
+                local destination = targetRoot.Position + offset
+
+                local direction = targetRoot.Position - destination
+
+                myRoot.CFrame = CFrame.lookAt(
+                    destination,
+                    targetRoot.Position
+                )
+
+                task.wait(0.15)
+            end
+
+            SarradaActive = false
+
+            if SarradaTrack then
+                SarradaTrack:Stop()
+                SarradaTrack:Destroy()
+                SarradaTrack = nil
+            end
+        end)
+
+        Rayfield:Notify({
+            Title = "DAVI7 SARRADA",
+            Content = "Modo troll ativado!",
+            Duration = 3
+        })
+    end
+})
+
+MainTab:CreateButton({
+    Name = "⛔ PARAR SARRADA",
+    Callback = function()
+        SarradaActive = false
+
+        if SarradaTrack then
+            SarradaTrack:Stop()
+            SarradaTrack:Destroy()
+            SarradaTrack = nil
+        end
+
+        Rayfield:Notify({
+            Title = "DAVI7 SARRADA",
+            Content = "Modo troll desativado!",
+            Duration = 3
+        })
+    end
+})
+
+
+
+
+MainTab:CreateSlider({
+    Name = "📷 Distância Máxima da Câmera",
+    Range = {10, 1000},
+    Increment = 5,
+    Suffix = " studs",
+    CurrentValue = 128,
+    Callback = function(Value)
+        game.Players.LocalPlayer.CameraMaxZoomDistance = Value
+    end
+})
+
+MainTab:CreateButton({
+    Name = "🔓 Remover Limite da Câmera",
+    Callback = function()
+        local player = game.Players.LocalPlayer
+        player.CameraMinZoomDistance = 0.5
+        player.CameraMaxZoomDistance = 1000
+    end
+})
+
+MainTab:CreateButton({
+    Name = "🔄 Restaurar Câmera",
+    Callback = function()
+        local player = game.Players.LocalPlayer
+        player.CameraMinZoomDistance = 0.5
+        player.CameraMaxZoomDistance = 128
+    end
+})
+
+
+MainTab:CreateButton({
+    Name = "❌ Fechar Menu Completamente",
+    Callback = function()
+        Rayfield:Destroy()
+    end
+})
+
+-- HEALTH ESP
+local Players = game:GetService("Players")
+
+local HealthESPEnabled = false
+local HealthESPObjects = {}
+
+local function RemoveHealthESP(player)
+    if HealthESPObjects[player] then
+        HealthESPObjects[player]:Destroy()
+        HealthESPObjects[player] = nil
+    end
+end
+
+local function CreateHealthESP(player, character)
+    RemoveHealthESP(player)
+
+    if not HealthESPEnabled or player == Players.LocalPlayer then
+        return
+    end
+
+    local humanoid = character:WaitForChild("Humanoid", 5)
+    local root = character:WaitForChild("HumanoidRootPart", 5)
+
+    if not humanoid or not root or not HealthESPEnabled then
+        return
+    end
+
+    local gui = Instance.new("BillboardGui")
+    gui.Name = "HealthESP"
+    gui.Adornee = root
+    gui.Size = UDim2.new(0, 80, 0, 12)
+    gui.StudsOffset = Vector3.new(0, -3.5, 0)
+    gui.AlwaysOnTop = true
+    gui.Parent = root
+
+    local background = Instance.new("Frame")
+    background.Size = UDim2.new(1, 0, 1, 0)
+    background.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    background.BorderSizePixel = 0
+    background.Parent = gui
+
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new(1, 0, 1, 0)
+    bar.BackgroundColor3 = Color3.fromRGB(0, 255, 80)
+    bar.BorderSizePixel = 0
+    bar.Parent = background
+
+    local function UpdateHealth()
+        local percent = math.clamp(
+            humanoid.Health / math.max(humanoid.MaxHealth, 1),
+            0, 1
+        )
+
+        bar.Size = UDim2.new(percent, 0, 1, 0)
+        bar.BackgroundColor3 = Color3.fromRGB(
+            255 * (1 - percent),
+            255 * percent,
+            0
+        )
+    end
+
+    humanoid.HealthChanged:Connect(UpdateHealth)
+    UpdateHealth()
+
+    HealthESPObjects[player] = gui
+end
+
+local function RefreshHealthESP()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= Players.LocalPlayer and player.Character then
+            CreateHealthESP(player, player.Character)
+        end
+    end
+end
+
+-- BOTÃO NA ABA VISUAL ESP
+VisTab:CreateToggle({
+    Name = "❤️ Health ESP",
+    CurrentValue = false,
+    Flag = "HealthESP",
+    Callback = function(Value)
+        HealthESPEnabled = Value
+
+        if Value then
+            RefreshHealthESP()
+        else
+            for player in pairs(HealthESPObjects) do
+                RemoveHealthESP(player)
+            end
+        end
+    end
+})
+
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(character)
+        if HealthESPEnabled then
+            CreateHealthESP(player, character)
+        end
+    end)
+end)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= Players.LocalPlayer then
+        player.CharacterAdded:Connect(function(character)
+            if HealthESPEnabled then
+                CreateHealthESP(player, character)
+            end
+        end)
+    end
+end
