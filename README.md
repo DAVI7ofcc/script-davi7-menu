@@ -243,6 +243,7 @@ local MainTab = Window:CreateTab("Exploits", 4483362458)
 MainTab:CreateSection("Exploits")
 
 
+
 -- Slider de Velocidade para o TPWalk
 MainTab:CreateSlider({
    Name = "Ajustar Ultra velocidade",
@@ -463,13 +464,31 @@ MainTab:CreateSlider({
 
 MainTab:CreateSlider({
    Name = "WalkSpeed",
-   Range = {16, 150},
+   Range = {16, 200},
    Increment = 2,
    CurrentValue = 16,
    Callback = function(v) walkspeed = v end,
 })
 
+local jumpPower = 50
 
+MainTab:CreateSlider({
+    Name = "🚀 JumpPower",
+    Range = {50, 300},
+    Increment = 5,
+    CurrentValue = 50,
+    Callback = function(value)
+        jumpPower = value
+
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+        if humanoid then
+            humanoid.UseJumpPower = true
+            humanoid.JumpPower = value
+        end
+    end
+})
 
 
 -- --- VARIABLEN & DATEN ---
@@ -1337,6 +1356,8 @@ end
 
 MainTab:CreateSection("Teleport Player e Spectate ")
 
+
+
 -- =====================================
 -- DAVI7 INTERNAL | SPECTATE CORRIGIDO
 -- =====================================
@@ -1920,6 +1941,159 @@ end
 
 MainTab:CreateSection("🧍 Personagem")
 
+ 
+-- =====================================
+-- DAVI7 INTERNAL | INVISÍVEL + TAMANHO
+-- =====================================
+
+local Character = player.Character
+local OriginalScale = nil
+local CurrentCharacter = nil
+
+local InvisibleEnabled = false
+local AnaoEnabled = false
+local GiganteEnabled = false
+
+local AnaoScale = 0.5
+local GiganteScale = 2
+
+-- =====================================
+-- SISTEMA DE TAMANHO
+-- =====================================
+
+local function ApplyCharacterScale()
+    local character = player.Character
+    if not character then return end
+
+    if CurrentCharacter ~= character then
+        CurrentCharacter = character
+        OriginalScale = character:GetScale()
+    end
+
+    if not OriginalScale then return end
+
+    if GiganteEnabled then
+        character:ScaleTo(OriginalScale * GiganteScale)
+    elseif AnaoEnabled then
+        character:ScaleTo(OriginalScale * AnaoScale)
+    else
+        character:ScaleTo(OriginalScale)
+    end
+end
+
+
+MainTab:CreateToggle({
+    Name = "🧍 Boneco Anão",
+    CurrentValue = false,
+    Callback = function(value)
+        AnaoEnabled = value
+
+        if value then
+            GiganteEnabled = false
+        end
+
+        ApplyCharacterScale()
+    end
+})
+
+MainTab:CreateSlider({
+    Name = "📏 Ajustar tamanho do Anão",
+    Range = {0.2, 0.9},
+    Increment = 0.05,
+    CurrentValue = 0.5,
+    Callback = function(value)
+        AnaoScale = value
+
+        if AnaoEnabled then
+            ApplyCharacterScale()
+        end
+    end
+})
+
+MainTab:CreateToggle({
+    Name = "🦖 Boneco Gigante",
+    CurrentValue = false,
+    Callback = function(value)
+        GiganteEnabled = value
+
+        if value then
+            AnaoEnabled = false
+        end
+
+        ApplyCharacterScale()
+    end
+})
+
+MainTab:CreateSlider({
+    Name = "📏 Ajustar tamanho do Gigante",
+    Range = {2, 10},
+    Increment = 0.5,
+    CurrentValue = 2,
+    Callback = function(value)
+        GiganteScale = value
+
+        if GiganteEnabled then
+            ApplyCharacterScale()
+        end
+    end
+})
+
+MainTab:CreateButton({
+    Name = "↩️ Restaurar tamanho normal",
+    Callback = function()
+        AnaoEnabled = false
+        GiganteEnabled = false
+        ApplyCharacterScale()
+    end
+})
+
+-- =====================================
+-- MODO INVISÍVEL VISUAL LOCAL
+-- =====================================
+
+local function SetLocalInvisible(character, enabled)
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BasePart") then
+            object.LocalTransparencyModifier = enabled and 1 or 0
+
+        elseif object:IsA("Decal") or object:IsA("Texture") then
+            object.Transparency = enabled and 1 or 0
+        end
+    end
+end
+
+MainTab:CreateSection("👻 Modo Invisível")
+
+MainTab:CreateToggle({
+    Name = "👻 Invisível (beta e visual)",
+    CurrentValue = false,
+
+    Callback = function(value)
+        InvisibleEnabled = value
+
+        local character = player.Character
+        if character then
+            SetLocalInvisible(character, value)
+        end
+    end
+})
+
+-- =====================================
+-- REAPLICAR AO RENASCER
+-- =====================================
+
+player.CharacterAdded:Connect(function(character)
+    CurrentCharacter = character
+    OriginalScale = nil
+
+    task.wait(1)
+
+    ApplyCharacterScale()
+    SetLocalInvisible(character, InvisibleEnabled)
+end)
+
+
+
 -- =====================================
 -- DAVI7 INTERNAL | ANTI RAGDOLL MOVE
 -- =====================================
@@ -1964,7 +2138,7 @@ end
 -- =====================================
 
 MainTab:CreateToggle({
-    Name = "🛡️ Anti Ragdoll Move",
+    Name = "🛡️ Anti Ragdoll (Beta)",
     CurrentValue = false,
     Flag = "AntiRagdollMove",
 
@@ -2120,7 +2294,7 @@ local function alterarTamanho(ativar)
 end
 
 MainTab:CreateToggle({
-    Name = "🧍 Boneco Anão Visual",
+    Name = "🧍 Boneco Anão (Beta)",
     CurrentValue = false,
     Flag = "BonecoAnao",
 
