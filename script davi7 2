@@ -2,9 +2,9 @@ local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 -- --- UI WINDOW ---
 local Window = Rayfield:CreateWindow({
-   Name = "🌠DAVI7 Internal",
-   LoadingTitle = "🌠DAVI7 Internal Abrindo...",
-   LoadingSubtitle = "CRIADO POR DAVI7ofcc",
+   Name = "🌠Klakan Internal",
+   LoadingTitle = "🌠Klakan Internal Abrindo...",
+   LoadingSubtitle = "CRIADO POR DAVI7ofc",
    ConfigurationSaving = { Enabled = false }
 })
 
@@ -702,7 +702,7 @@ end)
 for _, p in pairs(Players:GetPlayers()) do if p ~= LocalPlayer then CreatePlayerVisuals(p) end end
 Players.PlayerAdded:Connect(CreatePlayerVisuals)
 
-Rayfield:Notify({Title = "DAVI7 Interno", Content = "DAVI7 INTERNAL ABERTO COM SUCESSO!", Duration = 3})
+Rayfield:Notify({Title = "Klakan Interno", Content = "Klakan INTERNAL ABERTO COM SUCESSO!", Duration = 3})
 
 -- Serviços Globais
 local Players = game:GetService("Players")
