@@ -12,6 +12,225 @@ local AimTab = Window:CreateTab("Combat (Aim)", 4483362458)
 local VisTab = Window:CreateTab("Visuals (ESP)", 4483345998)
 
 
+-- =========================================
+-- DAVI7 INTERNAL | NPC ESP
+-- =========================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local LocalPlayer = Players.LocalPlayer
+
+local NPCESP = false
+local NPCName = true
+local NPCDistance = true
+local NPCHealth = true
+
+local NPCColor = Color3.fromRGB(170, 80, 255)
+local NPCObjects = {}
+
+local function IsNPC(model)
+    if not model:IsA("Model") then
+        return false
+    end
+
+    if Players:GetPlayerFromCharacter(model) then
+        return false
+    end
+
+    local humanoid = model:FindFirstChildOfClass("Humanoid")
+    local root = model:FindFirstChild("HumanoidRootPart")
+
+    return humanoid ~= nil and root ~= nil
+end
+
+local function RemoveNPC(model)
+    local objects = NPCObjects[model]
+
+    if objects then
+        if objects.Highlight then
+            objects.Highlight:Destroy()
+        end
+
+        if objects.Billboard then
+            objects.Billboard:Destroy()
+        end
+
+        NPCObjects[model] = nil
+    end
+end
+
+local function CreateNPCESP(model)
+    if NPCObjects[model] or not IsNPC(model) then
+        return
+    end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "DAVI7_NPC_Highlight"
+    highlight.FillColor = NPCColor
+    highlight.OutlineColor = NPCColor
+    highlight.FillTransparency = 0.75
+    highlight.OutlineTransparency = 0
+    highlight.Enabled = NPCESP
+    highlight.Adornee = model
+    highlight.Parent = model
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "DAVI7_NPC_Info"
+    billboard.Size = UDim2.new(0, 180, 0, 55)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Enabled = NPCESP
+    billboard.Adornee = model:FindFirstChild("Head")
+        or model:FindFirstChild("HumanoidRootPart")
+    billboard.Parent = model
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = NPCColor
+    label.TextStrokeTransparency = 0
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 13
+    label.Parent = billboard
+
+    NPCObjects[model] = {
+        Highlight = highlight,
+        Billboard = billboard,
+        Label = label
+    }
+end
+
+local function ScanNPCs()
+    for _, object in ipairs(Workspace:GetDescendants()) do
+        if object:IsA("Model") and IsNPC(object) then
+            CreateNPCESP(object)
+        end
+    end
+end
+
+-- DETECTAR NPCs NOVOS
+Workspace.DescendantAdded:Connect(function(object)
+    if object:IsA("Model") then
+        task.delay(0.5, function()
+            if object.Parent and IsNPC(object) then
+                CreateNPCESP(object)
+            end
+        end)
+    end
+end)
+
+Workspace.DescendantRemoving:Connect(function(object)
+    if NPCObjects[object] then
+        RemoveNPC(object)
+    end
+end)
+
+-- ATUALIZAÇÃO
+RunService.Heartbeat:Connect(function()
+    for model, objects in pairs(NPCObjects) do
+        if not model.Parent then
+            RemoveNPC(model)
+            continue
+        end
+
+        local humanoid = model:FindFirstChildOfClass("Humanoid")
+        local root = model:FindFirstChild("HumanoidRootPart")
+        local myCharacter = LocalPlayer.Character
+        local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
+
+        if humanoid and root and myRoot then
+            local distance = math.floor((root.Position - myRoot.Position).Magnitude)
+
+            local info = {}
+
+            if NPCName then
+                table.insert(info, model.Name)
+            end
+
+            if NPCDistance then
+                table.insert(info, distance .. "m")
+            end
+
+            if NPCHealth then
+                table.insert(info, "HP: " .. math.floor(humanoid.Health))
+            end
+
+            objects.Label.Text = table.concat(info, " | ")
+            objects.Highlight.Enabled = NPCESP
+            objects.Billboard.Enabled = NPCESP
+        end
+    end
+end)
+
+-- =========================================
+-- CONTROLES NA ABA VISUALS
+-- =========================================
+
+VisTab:CreateSection("🤖 NPC ESP")
+
+VisTab:CreateToggle({
+    Name = "🤖 Ativar NPC ESP",
+    CurrentValue = false,
+    Flag = "NPCESP",
+    Callback = function(value)
+        NPCESP = value
+
+        if value then
+            ScanNPCs()
+        end
+
+        for _, objects in pairs(NPCObjects) do
+            objects.Highlight.Enabled = value
+            objects.Billboard.Enabled = value
+        end
+    end
+})
+
+VisTab:CreateToggle({
+    Name = "🏷️ Nome do NPC",
+    CurrentValue = true,
+    Flag = "NPCName",
+    Callback = function(value)
+        NPCName = value
+    end
+})
+
+VisTab:CreateToggle({
+    Name = "📏 Distância do NPC",
+    CurrentValue = true,
+    Flag = "NPCDistance",
+    Callback = function(value)
+        NPCDistance = value
+    end
+})
+
+VisTab:CreateToggle({
+    Name = "❤️ Vida do NPC",
+    CurrentValue = true,
+    Flag = "NPCHealth",
+    Callback = function(value)
+        NPCHealth = value
+    end
+})
+
+VisTab:CreateColorPicker({
+    Name = "🎨 Cor do NPC ESP",
+    Color = NPCColor,
+    Flag = "NPCESPColor",
+    Callback = function(value)
+        NPCColor = value
+
+        for _, objects in pairs(NPCObjects) do
+            objects.Highlight.FillColor = value
+            objects.Highlight.OutlineColor = value
+            objects.Label.TextColor3 = value
+        end
+    end
+})
+
+
 -- Variáveis de Controle
 local TPWalkEnabled, TPWalkSpeed = false, 1
 local SpeedBoostActive = false
@@ -21,25 +240,7 @@ local InfiniteJumpEnabled = false
 local MainTab = Window:CreateTab("Exploits", 4483362458)
 
 
-MainTab:CreateSection("")
-
-MainTab:CreateSlider({
-    Name = "FOV da câmera",
-    Range = {40, 120},
-    Increment = 1,
-    CurrentValue = 70,
-    Suffix = "°",
-    Callback = function(Value)
-        workspace.CurrentCamera.FieldOfView = Value
-    end
-})
-
-MainTab:CreateButton({
-    Name = "🔄 Restaurar FOV",
-    Callback = function()
-        workspace.CurrentCamera.FieldOfView = 70
-    end
-})
+MainTab:CreateSection("Exploits")
 
 
 
@@ -263,16 +464,30 @@ MainTab:CreateSlider({
 
 MainTab:CreateSlider({
    Name = "WalkSpeed",
-   Range = {16, 150},
+   Range = {16, 200},
    Increment = 2,
    CurrentValue = 16,
    Callback = function(v) walkspeed = v end,
 })
 
-Rayfield:Notify({
-   Title = "Loaded!",
-   Content = "Infinite Jump & ESP Added",
-   Duration = 6,
+local jumpPower = 50
+
+MainTab:CreateSlider({
+    Name = "🚀 JumpPower",
+    Range = {50, 300},
+    Increment = 5,
+    CurrentValue = 50,
+    Callback = function(value)
+        jumpPower = value
+
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+        if humanoid then
+            humanoid.UseJumpPower = true
+            humanoid.JumpPower = value
+        end
+    end
 })
 
 
@@ -518,6 +733,7 @@ local Frame = Instance.new("Frame")
 Frame.Size = UDim2.new(0, 190, 0, 180)
 Frame.Position = UDim2.new(0.02, 0, 0.3, 0)
 Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Frame.BackgroundTransparency = 0.35
 Frame.BorderSizePixel = 0
 Frame.Active = true
 Frame.Draggable = true
@@ -563,6 +779,12 @@ local InfJumpText = CreateStatusLabel("Inf Jump: ", 100)
 local FlyText     = CreateStatusLabel("Fly: ", 124)
 
 local aimbotHolding = false
+
+local function UpdateStatus(label, name, enabled)
+    label.Visible = enabled
+    label.Text = name .. (enabled and ": ATIVADO" or "")
+    label.TextColor3 = Color3.fromRGB(50, 220, 100)
+end
 
 -- Detecção do M2 para o Aimbot
 UIS.InputBegan:Connect(function(input, gameProcessed)
@@ -612,6 +834,8 @@ task.spawn(function()
     end
 end)
 
+local AntiRagdollText = CreateStatusLabel("Anti Ragdoll", 148)
+UpdateStatus(AntiRagdollText, "Anti Ragdoll", AntiRagdollEnabled)
 
 local SettingsTab = Window:CreateTab("Personalizar", 4483362458)
 
@@ -1109,6 +1333,31 @@ end)
 
 
 
+
+
+-- =====================================
+-- DAVI7 INTERNAL | TELEPORT TO PLAYER
+-- =====================================
+
+local SelectedPlayer = nil
+
+local function GetPlayerList()
+    local names = {}
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player then
+            table.insert(names, plr.Name)
+        end
+    end
+
+    table.sort(names)
+    return names
+end
+
+MainTab:CreateSection("Teleport Player e Spectate ")
+
+
+
 -- =====================================
 -- DAVI7 INTERNAL | SPECTATE CORRIGIDO
 -- =====================================
@@ -1233,27 +1482,6 @@ MainTab:CreateButton({
 })
 
 
--- =====================================
--- DAVI7 INTERNAL | TELEPORT TO PLAYER
--- =====================================
-
-local SelectedPlayer = nil
-
-local function GetPlayerList()
-    local names = {}
-
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= player then
-            table.insert(names, plr.Name)
-        end
-    end
-
-    table.sort(names)
-    return names
-end
-
-MainTab:CreateSection("Teleport Player")
-
 MainTab:CreateDropdown({
     Name = "Selecionar jogador",
     Options = GetPlayerList(),
@@ -1345,59 +1573,6 @@ MainTab:CreateButton({
     end
 })
 
--- =====================================
--- DAVI7 CAR CONTROL
--- =====================================
-
-local CarTestEnabled = false
-local CarForce = 100
-
-MainTab:CreateSection("🚗 Jogar carro longe")
-
-MainTab:CreateToggle({
-    Name = "Ativar Jogar carro longe (beta)",
-    CurrentValue = false,
-    Callback = function(Value)
-        CarTestEnabled = Value
-    end
-})
-
-MainTab:CreateSlider({
-    Name = "Força do arremesso",
-    Range = {10, 1000},
-    Increment = 10,
-    Suffix = " Power",
-    CurrentValue = 100,
-    Callback = function(Value)
-        CarForce = Value
-    end
-})
-
-MainTab:CreateButton({
-    Name = "Y - Selecionar carro",
-    Callback = function()
-        if not CarTestEnabled then return end
-
-        Rayfield:Notify({
-            Title = "Jogar carro longe",
-            Content = "Comando de seleção ativado. Controle real depende do servidor.",
-            Duration = 3
-        })
-    end
-})
-
-MainTab:CreateButton({
-    Name = "M1 - Arremessar carro",
-    Callback = function()
-        if not CarTestEnabled then return end
-
-        Rayfield:Notify({
-            Title = "Jogar carro longe",
-            Content = "Força selecionada: " .. CarForce,
-            Duration = 3
-        })
-    end
-})
 
 -- =====================================
 -- DAVI7 INTERNAL | RAINBOW FOV
@@ -1595,7 +1770,25 @@ MainTab:CreateButton({
     end
 })
 
+MainTab:CreateSection("📷Camera")
 
+MainTab:CreateSlider({
+    Name = "FOV da câmera",
+    Range = {40, 120},
+    Increment = 1,
+    CurrentValue = 70,
+    Suffix = "°",
+    Callback = function(Value)
+        workspace.CurrentCamera.FieldOfView = Value
+    end
+})
+
+MainTab:CreateButton({
+    Name = "🔄 Restaurar FOV",
+    Callback = function()
+        workspace.CurrentCamera.FieldOfView = 70
+    end
+})
 
 
 MainTab:CreateSlider({
@@ -1745,3 +1938,711 @@ for _, player in ipairs(Players:GetPlayers()) do
         end)
     end
 end
+
+MainTab:CreateSection("🧍 Personagem")
+
+ 
+-- =====================================
+-- DAVI7 INTERNAL | INVISÍVEL + TAMANHO
+-- =====================================
+
+local Character = player.Character
+local OriginalScale = nil
+local CurrentCharacter = nil
+
+local InvisibleEnabled = false
+local AnaoEnabled = false
+local GiganteEnabled = false
+
+local AnaoScale = 0.5
+local GiganteScale = 2
+
+-- =====================================
+-- SISTEMA DE TAMANHO
+-- =====================================
+
+local function ApplyCharacterScale()
+    local character = player.Character
+    if not character then return end
+
+    if CurrentCharacter ~= character then
+        CurrentCharacter = character
+        OriginalScale = character:GetScale()
+    end
+
+    if not OriginalScale then return end
+
+    if GiganteEnabled then
+        character:ScaleTo(OriginalScale * GiganteScale)
+    elseif AnaoEnabled then
+        character:ScaleTo(OriginalScale * AnaoScale)
+    else
+        character:ScaleTo(OriginalScale)
+    end
+end
+
+
+MainTab:CreateToggle({
+    Name = "🧍 Boneco Anão",
+    CurrentValue = false,
+    Callback = function(value)
+        AnaoEnabled = value
+
+        if value then
+            GiganteEnabled = false
+        end
+
+        ApplyCharacterScale()
+    end
+})
+
+MainTab:CreateSlider({
+    Name = "📏 Ajustar tamanho do Anão",
+    Range = {0.2, 0.9},
+    Increment = 0.05,
+    CurrentValue = 0.5,
+    Callback = function(value)
+        AnaoScale = value
+
+        if AnaoEnabled then
+            ApplyCharacterScale()
+        end
+    end
+})
+
+MainTab:CreateToggle({
+    Name = "🦖 Boneco Gigante",
+    CurrentValue = false,
+    Callback = function(value)
+        GiganteEnabled = value
+
+        if value then
+            AnaoEnabled = false
+        end
+
+        ApplyCharacterScale()
+    end
+})
+
+MainTab:CreateSlider({
+    Name = "📏 Ajustar tamanho do Gigante",
+    Range = {2, 10},
+    Increment = 0.5,
+    CurrentValue = 2,
+    Callback = function(value)
+        GiganteScale = value
+
+        if GiganteEnabled then
+            ApplyCharacterScale()
+        end
+    end
+})
+
+MainTab:CreateButton({
+    Name = "↩️ Restaurar tamanho normal",
+    Callback = function()
+        AnaoEnabled = false
+        GiganteEnabled = false
+        ApplyCharacterScale()
+    end
+})
+
+-- =====================================
+-- MODO INVISÍVEL VISUAL LOCAL
+-- =====================================
+
+local function SetLocalInvisible(character, enabled)
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BasePart") then
+            object.LocalTransparencyModifier = enabled and 1 or 0
+
+        elseif object:IsA("Decal") or object:IsA("Texture") then
+            object.Transparency = enabled and 1 or 0
+        end
+    end
+end
+
+MainTab:CreateSection("👻 Modo Invisível")
+
+MainTab:CreateToggle({
+    Name = "👻 Invisível (beta e visual)",
+    CurrentValue = false,
+
+    Callback = function(value)
+        InvisibleEnabled = value
+
+        local character = player.Character
+        if character then
+            SetLocalInvisible(character, value)
+        end
+    end
+})
+
+-- =====================================
+-- REAPLICAR AO RENASCER
+-- =====================================
+
+player.CharacterAdded:Connect(function(character)
+    CurrentCharacter = character
+    OriginalScale = nil
+
+    task.wait(1)
+
+    ApplyCharacterScale()
+    SetLocalInvisible(character, InvisibleEnabled)
+end)
+
+
+
+-- =====================================
+-- DAVI7 INTERNAL | ANTI RAGDOLL MOVE
+-- =====================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local AntiRagdollEnabled = false
+local AntiRagdollConnection
+
+local function setupAntiRagdoll()
+
+    if AntiRagdollConnection then
+        AntiRagdollConnection:Disconnect()
+    end
+
+    AntiRagdollConnection = RunService.Heartbeat:Connect(function()
+
+        if not AntiRagdollEnabled then return end
+
+        local character = player.Character
+        if not character then return end
+
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return end
+
+        if humanoid.PlatformStand then
+            humanoid.PlatformStand = false
+        end
+
+        if humanoid:GetState() == Enum.HumanoidStateType.Physics then
+            humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
+
+    end)
+end
+
+-- =====================================
+-- BOTÃO EXPLOITS
+-- =====================================
+
+MainTab:CreateToggle({
+    Name = "🛡️ Anti Ragdoll (Beta)",
+    CurrentValue = false,
+    Flag = "AntiRagdollMove",
+
+    Callback = function(Value)
+
+        AntiRagdollEnabled = Value
+
+        if Value then
+            setupAntiRagdoll()
+        else
+            if AntiRagdollConnection then
+                AntiRagdollConnection:Disconnect()
+                AntiRagdollConnection = nil
+            end
+        end
+
+    end
+})
+
+-- =====================================
+-- ANTI RAGDOLL | KEYBIND
+-- =====================================
+
+MainTab:CreateKeybind({
+    Name = "⌨️ Bind Anti Ragdoll",
+    CurrentKeybind = "G",
+    HoldToInteract = false,
+    Flag = "AntiRagdollBind",
+
+    Callback = function()
+        AntiRagdollEnabled = not AntiRagdollEnabled
+
+        if AntiRagdollEnabled then
+            setupAntiRagdoll()
+        elseif AntiRagdollConnection then
+            AntiRagdollConnection:Disconnect()
+            AntiRagdollConnection = nil
+        end
+
+        Rayfield:Notify({
+            Title = "DAVI7 Internal",
+            Content = AntiRagdollEnabled and "Anti Ragdoll ativado!" or "Anti Ragdoll desativado!",
+            Duration = 2
+        })
+    end
+})
+-- =====================================
+-- DAVI7 INTERNAL | SPINNER + ANÃO
+-- =====================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+-- CONFIGURAÇÕES
+local SpinnerEnabled = false
+local SpinnerSpeed = 360
+local SpinnerConnection
+
+local AnaoEnabled = false
+local escalaOriginal = nil
+local characterAtual = nil
+
+-- =====================================
+-- SPINNER
+-- =====================================
+
+local function iniciarSpinner()
+
+    if SpinnerConnection then
+        SpinnerConnection:Disconnect()
+    end
+
+    SpinnerConnection = RunService.Heartbeat:Connect(function(dt)
+
+        if not SpinnerEnabled then return end
+
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+
+        if root then
+            root.CFrame = root.CFrame *
+                CFrame.Angles(0, math.rad(SpinnerSpeed) * dt, 0)
+        end
+
+    end)
+end
+
+MainTab:CreateToggle({
+    Name = "🌪️ Spinner",
+    CurrentValue = false,
+    Flag = "SpinnerToggle",
+
+    Callback = function(Value)
+
+        SpinnerEnabled = Value
+
+        if Value then
+            iniciarSpinner()
+        elseif SpinnerConnection then
+            SpinnerConnection:Disconnect()
+            SpinnerConnection = nil
+        end
+
+    end
+})
+
+-- =====================================
+-- VELOCIDADE DO SPINNER
+-- =====================================
+
+MainTab:CreateSlider({
+    Name = "⚡ Velocidade Spinner",
+    Range = {0, 2000},
+    Increment = 10,
+    Suffix = " graus/s",
+    CurrentValue = 360,
+    Flag = "SpinnerSpeed",
+
+    Callback = function(Value)
+        SpinnerSpeed = Value
+    end
+})
+
+-- =====================================
+-- BONECO ANÃO
+-- =====================================
+
+local function alterarTamanho(ativar)
+
+    local character = player.Character
+    if not character then return end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+
+    if characterAtual ~= character then
+        characterAtual = character
+        escalaOriginal = nil
+    end
+
+    if escalaOriginal == nil then
+        escalaOriginal = character:GetScale()
+    end
+
+    if ativar then
+        character:ScaleTo(escalaOriginal * 0.5)
+    else
+        character:ScaleTo(escalaOriginal)
+    end
+
+end
+
+MainTab:CreateToggle({
+    Name = "🧍 Boneco Anão (Beta)",
+    CurrentValue = false,
+    Flag = "BonecoAnao",
+
+    Callback = function(Value)
+
+        AnaoEnabled = Value
+
+        alterarTamanho(Value)
+
+    end
+})
+
+-- =====================================
+-- RESTAURAR APÓS RENASCER
+-- =====================================
+
+player.CharacterAdded:Connect(function(character)
+
+    characterAtual = character
+    escalaOriginal = nil
+
+    task.wait(1)
+
+    if AnaoEnabled then
+        alterarTamanho(true)
+    end
+
+end)
+
+
+-- =========================================
+-- DAVI7 INTERNAL | GERENCIADOR DE LOCAIS
+-- ABA: EXPLOITS
+-- =========================================
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local locaisSalvos = {}
+local localSelecionado = nil
+local nomeLocal = ""
+
+-- SEÇÃO
+MainTab:CreateSection("📍 GERENCIADOR DE LOCAIS")
+
+-- CAMPO DE NOME
+MainTab:CreateInput({
+    Name = "✏️ Nome do Local",
+    PlaceholderText = "Digite o nome do local...",
+    RemoveTextAfterFocusLost = false,
+
+    Callback = function(Text)
+        nomeLocal = Text
+    end
+})
+
+-- DROPDOWN DO HISTÓRICO
+local DropdownLocais = MainTab:CreateDropdown({
+    Name = "📚 Histórico de Locais",
+    Options = {"Nenhum local salvo"},
+    CurrentOption = {"Nenhum local salvo"},
+    MultipleOptions = false,
+
+    Callback = function(Option)
+        localSelecionado = Option[1]
+    end
+})
+
+-- ATUALIZAR HISTÓRICO
+local function atualizarHistorico()
+
+    local opcoes = {}
+
+    for nome in pairs(locaisSalvos) do
+        table.insert(opcoes, nome)
+    end
+
+    table.sort(opcoes)
+
+    if #opcoes == 0 then
+        opcoes = {"Nenhum local salvo"}
+    end
+
+    DropdownLocais:Refresh(opcoes, true)
+end
+
+-- PEGAR POSIÇÃO
+local function pegarPosicao()
+
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+
+    if root then
+        return root.CFrame
+    end
+
+    return nil
+end
+
+-- SALVAR LOCAL
+MainTab:CreateButton({
+    Name = "📌 Salvar Posição Atual",
+
+    Callback = function()
+
+        local posicao = pegarPosicao()
+
+        if not posicao then
+            warn("Personagem não encontrado!")
+            return
+        end
+
+        if nomeLocal:gsub("%s+", "") == "" then
+            warn("Digite um nome primeiro!")
+            return
+        end
+
+        locaisSalvos[nomeLocal] = posicao
+
+        atualizarHistorico()
+
+        print("Local salvo: " .. nomeLocal)
+    end
+})
+
+-- TELEPORTAR
+MainTab:CreateButton({
+    Name = "🌀 Ir até Local Selecionado",
+
+    Callback = function()
+
+        local destino = locaisSalvos[localSelecionado]
+
+        if not destino then
+            warn("Selecione um local válido!")
+            return
+        end
+
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+
+        if root then
+            root.CFrame = destino
+        end
+    end
+})
+
+-- RENOMEAR
+MainTab:CreateButton({
+    Name = "✏️ Renomear Local",
+
+    Callback = function()
+
+        if not localSelecionado or not locaisSalvos[localSelecionado] then
+            warn("Selecione um local!")
+            return
+        end
+
+        if nomeLocal:gsub("%s+", "") == "" then
+            warn("Digite o novo nome!")
+            return
+        end
+
+        local posicao = locaisSalvos[localSelecionado]
+
+        locaisSalvos[localSelecionado] = nil
+        locaisSalvos[nomeLocal] = posicao
+
+        localSelecionado = nomeLocal
+
+        atualizarHistorico()
+
+        print("Local renomeado!")
+    end
+})
+
+-- EXCLUIR
+MainTab:CreateButton({
+    Name = "🗑️ Excluir Local",
+
+    Callback = function()
+
+        if not localSelecionado or not locaisSalvos[localSelecionado] then
+            warn("Selecione um local!")
+            return
+        end
+
+        locaisSalvos[localSelecionado] = nil
+        localSelecionado = nil
+
+        atualizarHistorico()
+
+        print("Local excluído!")
+    end
+})
+
+PlayerTab:CreateSection("Teleport Player")
+
+
+-- =========================================
+-- DAVI7 INTERNAL | NPC ESP
+-- =========================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local LocalPlayer = Players.LocalPlayer
+
+local NPCESP = false
+local NPCName = true
+local NPCDistance = true
+local NPCHealth = true
+
+local NPCColor = Color3.fromRGB(170, 80, 255)
+local NPCObjects = {}
+
+local function IsNPC(model)
+    if not model:IsA("Model") then
+        return false
+    end
+
+    if Players:GetPlayerFromCharacter(model) then
+        return false
+    end
+
+    local humanoid = model:FindFirstChildOfClass("Humanoid")
+    local root = model:FindFirstChild("HumanoidRootPart")
+
+    return humanoid ~= nil and root ~= nil
+end
+
+local function RemoveNPC(model)
+    local objects = NPCObjects[model]
+
+    if objects then
+        if objects.Highlight then
+            objects.Highlight:Destroy()
+        end
+
+        if objects.Billboard then
+            objects.Billboard:Destroy()
+        end
+
+        NPCObjects[model] = nil
+    end
+end
+
+local function CreateNPCESP(model)
+    if NPCObjects[model] or not IsNPC(model) then
+        return
+    end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "DAVI7_NPC_Highlight"
+    highlight.FillColor = NPCColor
+    highlight.OutlineColor = NPCColor
+    highlight.FillTransparency = 0.75
+    highlight.OutlineTransparency = 0
+    highlight.Enabled = NPCESP
+    highlight.Adornee = model
+    highlight.Parent = model
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "DAVI7_NPC_Info"
+    billboard.Size = UDim2.new(0, 180, 0, 55)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Enabled = NPCESP
+    billboard.Adornee = model:FindFirstChild("Head")
+        or model:FindFirstChild("HumanoidRootPart")
+    billboard.Parent = model
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = NPCColor
+    label.TextStrokeTransparency = 0
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 13
+    label.Parent = billboard
+
+    NPCObjects[model] = {
+        Highlight = highlight,
+        Billboard = billboard,
+        Label = label
+    }
+end
+
+local function ScanNPCs()
+    for _, object in ipairs(Workspace:GetDescendants()) do
+        if object:IsA("Model") and IsNPC(object) then
+            CreateNPCESP(object)
+        end
+    end
+end
+
+-- DETECTAR NPCs NOVOS
+Workspace.DescendantAdded:Connect(function(object)
+    if object:IsA("Model") then
+        task.delay(0.5, function()
+            if object.Parent and IsNPC(object) then
+                CreateNPCESP(object)
+            end
+        end)
+    end
+end)
+
+Workspace.DescendantRemoving:Connect(function(object)
+    if NPCObjects[object] then
+        RemoveNPC(object)
+    end
+end)
+
+-- ATUALIZAÇÃO
+RunService.Heartbeat:Connect(function()
+    for model, objects in pairs(NPCObjects) do
+        if not model.Parent then
+            RemoveNPC(model)
+            continue
+        end
+
+        local humanoid = model:FindFirstChildOfClass("Humanoid")
+        local root = model:FindFirstChild("HumanoidRootPart")
+        local myCharacter = LocalPlayer.Character
+        local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
+
+        if humanoid and root and myRoot then
+            local distance = math.floor((root.Position - myRoot.Position).Magnitude)
+
+            local info = {}
+
+            if NPCName then
+                table.insert(info, model.Name)
+            end
+
+            if NPCDistance then
+                table.insert(info, distance .. "m")
+            end
+
+            if NPCHealth then
+                table.insert(info, "HP: " .. math.floor(humanoid.Health))
+            end
+
+            objects.Label.Text = table.concat(info, " | ")
+            objects.Highlight.Enabled = NPCESP
+            objects.Billboard.Enabled = NPCESP
+        end
+    end
+end)
+
